@@ -300,10 +300,12 @@ export function divisionAccuracy(picks, results, playerId, div, schedule, pickTy
  * @param {Object}                results
  * @param {Object[]}              schedule
  * @param {{ [teamId]: number }}  ouLines  pre-season O/U win totals per team
+ * Sorted by week ascending, then by schedule order within the week.
  * @returns {Array<{ gameId: string, week: number, winner: string, game: Object }>}
  */
 export function upsetGames(results, schedule, ouLines = {}) {
   const gameMap = new Map(schedule.map(g => [g.gameId, g]));
+  const scheduleIndex = new Map(schedule.map((g, i) => [g.gameId, i]));
   return Object.entries(results?.games ?? {})
     .filter(([gameId, winner]) => {
       const game = gameMap.get(gameId);
@@ -320,7 +322,9 @@ export function upsetGames(results, schedule, ouLines = {}) {
       week: weekFromGameId(gameId),
       winner,
       game: gameMap.get(gameId),
-    }));
+    }))
+    .sort((a, b) =>
+      a.week - b.week || scheduleIndex.get(a.gameId) - scheduleIndex.get(b.gameId));
 }
 
 /**

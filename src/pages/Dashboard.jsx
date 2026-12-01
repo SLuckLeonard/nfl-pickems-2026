@@ -339,6 +339,17 @@ export default function Dashboard() {
     }));
   }, [upsets, picks, p1, p2, omittedWeeks]);
 
+  // Rows are already week-sorted by upsetGames; bucket them for per-week headings.
+  const upsetWeeks = useMemo(() => {
+    const groups = [];
+    for (const row of upsetRows) {
+      const last = groups[groups.length - 1];
+      if (last && last.week === row.week) last.rows.push(row);
+      else groups.push({ week: row.week, rows: [row] });
+    }
+    return groups;
+  }, [upsetRows]);
+
   // ── Render helpers ────────────────────────────────────────────────────────
 
   function h2hHeadline() {
@@ -709,7 +720,6 @@ export default function Dashboard() {
               <thead>
                 <tr>
                   <th>Game</th>
-                  <th>Wk</th>
                   <th>Winner</th>
                   <th>{p1Name} Weekly</th>
                   <th>{p1Name} Pre</th>
@@ -717,25 +727,35 @@ export default function Dashboard() {
                   <th>{p2Name} Pre</th>
                 </tr>
               </thead>
-              <tbody>
-                {upsetRows.map(row => {
-                  const p1w = upsetCell(row.p1Weekly, row.winner, row.weekOmitted);
-                  const p1p = upsetCell(row.p1Pre,    row.winner);
-                  const p2w = upsetCell(row.p2Weekly, row.winner, row.weekOmitted);
-                  const p2p = upsetCell(row.p2Pre,    row.winner);
-                  return (
-                    <tr key={row.gameId}>
-                      <td><TeamLogo teamId={row.away} size={18} /> @ <TeamLogo teamId={row.home} size={18} /></td>
-                      <td>{row.week}</td>
-                      <td><TeamLogo teamId={row.winner} size={18} /></td>
-                      <td className={p1w.cls}>{p1w.label}</td>
-                      <td className={p1p.cls}>{p1p.label}</td>
-                      <td className={p2w.cls}>{p2w.label}</td>
-                      <td className={p2p.cls}>{p2p.label}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+              {upsetWeeks.map(({ week, rows }) => (
+                <tbody key={week}>
+                  <tr className="upset-week-heading">
+                    <th colSpan={6} scope="rowgroup">
+                      Week {week}
+                      <span className="upset-week-heading__count">
+                        {rows.length} upset{rows.length !== 1 ? 's' : ''}
+                        {rows[0].weekOmitted ? ' · weekly picks omitted' : ''}
+                      </span>
+                    </th>
+                  </tr>
+                  {rows.map(row => {
+                    const p1w = upsetCell(row.p1Weekly, row.winner, row.weekOmitted);
+                    const p1p = upsetCell(row.p1Pre,    row.winner);
+                    const p2w = upsetCell(row.p2Weekly, row.winner, row.weekOmitted);
+                    const p2p = upsetCell(row.p2Pre,    row.winner);
+                    return (
+                      <tr key={row.gameId}>
+                        <td><TeamLogo teamId={row.away} size={18} /> @ <TeamLogo teamId={row.home} size={18} /></td>
+                        <td><TeamLogo teamId={row.winner} size={18} /></td>
+                        <td className={p1w.cls}>{p1w.label}</td>
+                        <td className={p1p.cls}>{p1p.label}</td>
+                        <td className={p2w.cls}>{p2w.label}</td>
+                        <td className={p2p.cls}>{p2p.label}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              ))}
             </table>
           </div>
         )}
