@@ -313,6 +313,23 @@ describe('upsetGames', () => {
     expect(upsetGames(RESULTS, SCHEDULE, linesMissingDen)).toHaveLength(0);
   });
 
+  it('orders upsets by week, then by schedule order within a week', () => {
+    const schedule = [
+      { gameId: '2026_W2_A_B',  week: 2,  awayTeam: 'A', homeTeam: 'B' },
+      { gameId: '2026_W2_C_D',  week: 2,  awayTeam: 'C', homeTeam: 'D' },
+      { gameId: '2026_W10_E_F', week: 10, awayTeam: 'E', homeTeam: 'F' },
+      { gameId: '2026_W1_G_H',  week: 1,  awayTeam: 'G', homeTeam: 'H' },
+    ];
+    const lines = { A: 4, B: 10, C: 4, D: 10, E: 4, F: 10, G: 4, H: 10 };
+    // Insertion order deliberately scrambled; away (low line) wins every game.
+    const results = { games: {
+      '2026_W10_E_F': 'E', '2026_W2_C_D': 'C', '2026_W1_G_H': 'G', '2026_W2_A_B': 'A',
+    } };
+    expect(upsetGames(results, schedule, lines).map(u => u.gameId)).toEqual([
+      '2026_W1_G_H', '2026_W2_A_B', '2026_W2_C_D', '2026_W10_E_F',
+    ]);
+  });
+
   it('defaults to no O/U lines and classifies nothing as an upset', () => {
     expect(upsetGames(RESULTS, SCHEDULE)).toHaveLength(0);
   });

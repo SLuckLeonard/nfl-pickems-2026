@@ -226,3 +226,20 @@
 
 /* ── 4g: Upset tracker ──────────────────────────────────────────────────── */
 /* Uses shared .cell--success / .cell--error / .cell--muted for call status */
+
+.upset-week-heading th {
+  background: var(--color-surface-el);
+  color: var(--color-accent);
+  font-weight: 600;
+  text-align: left;
+  border-top: 1px solid var(--color-border);
+}
+
+.upset-week-heading__count {
+  margin-left: 0.75rem;
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-size: 0.85em;
+  text-transform: none;
+  letter-spacing: normal;
+}
