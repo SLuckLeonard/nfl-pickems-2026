@@ -893,6 +893,19 @@ button {
   color: var(--color-success);
 }
 
+.lock-week__btn--manual {
+  border-style: dashed;
+}
+
+.lock-week__btn--selected {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.lock-week__label--selected {
+  color: var(--color-accent);
+}
+
 .lock-week__btn--omitted {
   background: rgba(245, 158, 11, 0.12);
   border-color: var(--color-warning);

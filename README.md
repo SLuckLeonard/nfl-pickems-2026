@@ -217,7 +217,7 @@ Builds the app and publishes to the `gh-pages` branch. Enable GitHub Pages in yo
 |---|---|
 | First visit | Enter your name. The app signs you in anonymously and remembers you. |
 | Pre-season | Go to **Picks & Standings**, pick all 272 games, watch your predicted standings and bracket update live. When done, hit Submit & Lock before Sep 9 at 8:20 PM ET. |
-| Each week | Go to **Weekly Picks**, pick that week's games. Auto-saves. Locks at first kickoff. |
+| Each week | Go to **Weekly Picks**, pick that week's games. Auto-saves. Locks at first kickoff, unless the admin sets that week to Open or Locked under Admin Controls. |
 | After games | Go to **Results**, enter the actual winners. Stats and charts update immediately for both players. |
 | Playoffs | Your bracket seeding is derived from your pre-season picks. Pick the winner of each round through the Super Bowl. |
 | All season | Check **Dashboard** and **Charts** for head-to-head stats, accuracy trends, and O/U tracking. |

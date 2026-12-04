@@ -5,7 +5,7 @@ import { SCHEDULE } from '../data/schedule2026.js';
 import { TEAMS } from '../data/teams.js';
 import { useResults, useSeasonConfig } from '../hooks/useFirestore.js';
 import { TIE } from '../engine/statsEngine.js';
-import { isLocked, PRESEASON_LOCK } from '../data/weekLocks.js';
+import { isLocked, isWeekLocked, weekLockMode, PRESEASON_LOCK, WEEK_LOCKS } from '../data/weekLocks.js';
 import { useCurrentWeek } from '../hooks/useCurrentWeek.js';
 import { useIsAdmin } from '../hooks/useIsAdmin.js';
 import WeekNav from '../components/WeekNav.jsx';
@@ -36,6 +36,7 @@ export default function ResultsEntry() {
   const [ouSaveStatus,  setOuSaveStatus]  = useState('idle');
   const [resetConfirm,  setResetConfirm]  = useState(false);
   const [resetting,     setResetting]     = useState(false);
+  const [lockWeek,      setLockWeek]      = useState(currentWeek); // week selected in the lock grid
 
   const resultsInit = useRef(false);
   const ouInit      = useRef(false);
@@ -113,11 +114,10 @@ export default function ResultsEntry() {
     await setDoc(doc(db, 'season', '2026'), { bracketHidden: !current }, { merge: true });
   }
 
-  async function toggleWeekLock(w) {
-    const currentLocks = config?.weekLocks ?? {};
-    const current      = currentLocks[w] ?? false;
+  // value: 'auto' | 'open' | 'locked' — merge only touches this week's key.
+  async function setWeekLock(w, value) {
     await setDoc(doc(db, 'season', '2026'), {
-      weekLocks: { ...currentLocks, [w]: !current },
+      weekLocks: { [w]: value },
     }, { merge: true });
   }
 
@@ -151,6 +151,14 @@ export default function ResultsEntry() {
   const preseasonDeadlineStr = new Date(PRESEASON_LOCK).toLocaleString('en-US', {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
   });
+
+  const lockWeekMode = weekLockMode(config, lockWeek);
+  const lockWeekKickoffPassed = isLocked(lockWeek);
+  const lockWeekKickoffStr = WEEK_LOCKS[lockWeek]
+    ? new Date(WEEK_LOCKS[lockWeek]).toLocaleString('en-US', {
+        month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+      })
+    : null;
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -309,23 +317,56 @@ export default function ResultsEntry() {
               </p>
             </div>
 
+            <div className="lock-toggle-row lock-toggle-row--stack">
+              <span>Weekly Picks — Week {lockWeek}</span>
+              <div className="lock-mode">
+                {[['auto', 'Auto'], ['open', 'Open'], ['locked', 'Locked']].map(([v, label]) => (
+                  <button
+                    key={v}
+                    className={`btn btn--sm ${lockWeekMode === v ? 'btn--primary' : 'btn--ghost'}`}
+                    onClick={() => setWeekLock(lockWeek, v)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="lock-hint text-muted">
+                {lockWeekMode === 'auto'
+                  ? `Auto — locks at Week ${lockWeek} kickoff${lockWeekKickoffStr ? ` (${lockWeekKickoffStr})` : ''}${lockWeekKickoffPassed ? '; now passed, so picks are LOCKED' : ''}.`
+                  : lockWeekMode === 'open'
+                    ? `Open — both players can edit Week ${lockWeek} picks anytime, even after kickoff.`
+                    : `Locked — Week ${lockWeek} picking is shut for both players right now.`}
+              </p>
+            </div>
+
             <div className="lock-grid">
               {Array.from({ length: 18 }, (_, i) => i + 1).map(w => {
-                const isLocked = config?.weekLocks?.[w] ?? false;
+                const weekLocked = isWeekLocked(config, w);
+                const mode       = weekLockMode(config, w);
                 return (
                   <div key={w} className="lock-week">
-                    <span className="lock-week__label">Wk {w}</span>
+                    <span className={`lock-week__label${w === lockWeek ? ' lock-week__label--selected' : ''}`}>
+                      Wk {w}
+                    </span>
                     <button
-                      className={`lock-week__btn ${isLocked ? 'lock-week__btn--locked' : 'lock-week__btn--open'}`}
-                      onClick={() => toggleWeekLock(w)}
-                      title={`Week ${w}: click to ${isLocked ? 'unlock' : 'lock'}`}
+                      className={[
+                        'lock-week__btn',
+                        weekLocked ? 'lock-week__btn--locked' : 'lock-week__btn--open',
+                        mode !== 'auto' && 'lock-week__btn--manual',
+                        w === lockWeek && 'lock-week__btn--selected',
+                      ].filter(Boolean).join(' ')}
+                      onClick={() => setLockWeek(w)}
+                      title={`Week ${w}: ${weekLocked ? 'locked' : 'open'} (${mode}) — click to change`}
                     >
-                      {isLocked ? 'LOCK' : 'OPEN'}
+                      {weekLocked ? 'LOCK' : 'OPEN'}
                     </button>
                   </div>
                 );
               })}
             </div>
+            <p className="lock-hint text-muted">
+              Click a week to change its lock. Dashed border = admin override (Open/Locked) instead of Auto.
+            </p>
           </div>
 
           {/* Bracket Controls */}
