@@ -34,3 +34,27 @@ export function isLocked(weekNumber) {
   if (!lockTime) return false;
   return new Date() >= new Date(lockTime);
 }
+
+/**
+ * Admin override for one week, from season/2026.weekLocks[week]:
+ *   'open'   → picking is open for both players, kickoff deadline ignored
+ *   'locked' → picking is shut for both players right now
+ *   'auto'/absent → follow the hard-coded kickoff time in WEEK_LOCKS
+ * Legacy boolean values are read as true → 'locked', false → 'auto'.
+ * @param {Object|null} config  season config doc
+ * @param {number}      week
+ * @returns {'auto'|'open'|'locked'}
+ */
+export function weekLockMode(config, week) {
+  const v = config?.weekLocks?.[week];
+  if (v === 'auto' || v === 'open' || v === 'locked') return v;
+  return v === true ? 'locked' : 'auto';
+}
+
+/** Whether weekly picking for `week` is shut, after applying the admin override. */
+export function isWeekLocked(config, week) {
+  const mode = weekLockMode(config, week);
+  if (mode === 'open')   return false;
+  if (mode === 'locked') return true;
+  return isLocked(week);
+}

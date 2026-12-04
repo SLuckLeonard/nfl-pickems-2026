@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config.js';
 import { SCHEDULE } from '../data/schedule2026.js';
-import { isLocked } from '../data/weekLocks.js';
+import { isWeekLocked, weekLockMode } from '../data/weekLocks.js';
 import { usePlayerPicks, useResults, useSeasonConfig } from '../hooks/useFirestore.js';
 import { usePlayerIdentity } from '../hooks/usePlayerIdentity.js';
 import GameCard from '../components/GameCard.jsx';
@@ -25,8 +25,9 @@ export default function WeeklyPickSheet() {
   const [saveStatus, setSaveStatus] = useState('idle');
 
   const weekGames = SCHEDULE.filter(g => g.week === week);
-  // Locked if the hardcoded kickoff time has passed OR the admin manually locked this week
-  const locked    = isLocked(week) || (config?.weekLocks?.[week] ?? false);
+  // Admin override (Auto / Open / Locked) wins; Auto follows the hard-coded kickoff time.
+  const lockMode  = weekLockMode(config, week);
+  const locked    = isWeekLocked(config, week);
 
   // Sync localPicks from Firestore when week changes or savedPicks arrives.
   // The type check prevents loading a different week's stale data.
@@ -65,7 +66,16 @@ export default function WeeklyPickSheet() {
     <div className="page">
       <WeekNav week={week} onChange={w => navigate(`/week/${w}`)} />
 
-      {locked && <LockBanner type="week" />}
+      {locked && (
+        <LockBanner
+          type="week"
+          message={
+            lockMode === 'locked'
+              ? `Week ${week} picks are locked by the admin.`
+              : `Week ${week} picks are locked — kickoff has passed.`
+          }
+        />
+      )}
 
       {!locked && weekGames.length > 0 && (
         <div className="picksheet-toolbar">
